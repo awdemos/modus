@@ -3238,14 +3238,23 @@
 (defvar *constantly-value* nil)
 (defun %constantly-impl (&rest args) *constantly-value*)
 (defun constantly (value) (setq *constantly-value* value) #'%constantly-impl)
-;;; is-eql-p / is-not-eql-p: closures can't capture outer vars in MVM.
-;;; Use a global cell to store the comparison value before calling the predicate.
-;;; This works because is-eql-p result is used immediately (not nested).
+;;; Closure support functions for is-eql-p / is-not-eql-p.
+;;; These load the captured env from CLOSURE-ENV-ADDR (#x10000140), which
+;;; funcall stores when it detects a closure object (cons fn-addr . env-list).
+;;; The is-eql-p/is-not-eql-p functions themselves are defined in ansi-tests.lisp
+;;; (loaded after ansi-aux.lsp) to override the aux version.
+(defun closure-eql-fn (y)
+  (let* ((env (mem-ref #x10000140 :u64))
+         (x (car env)))
+    (eql x y)))
+(defun closure-not-eql-fn (y)
+  (let* ((env (mem-ref #x10000140 :u64))
+         (x (car env)))
+    (not (eql x y))))
+;;; Placeholder is-eql-p/is-not-eql-p (will be overridden by ansi-tests.lisp)
 (defvar *is-eql-p-item* nil)
-(defun %is-eql-p-fn (y) (eql *is-eql-p-item* y))
-(defun %is-not-eql-p-fn (y) (if (eql *is-eql-p-item* y) nil t))
-(defun is-eql-p (x) (setq *is-eql-p-item* x) #'%is-eql-p-fn)
-(defun is-not-eql-p (x) (setq *is-eql-p-item* x) #'%is-not-eql-p-fn)
+(defun is-eql-p (x) (cons #'closure-eql-fn (cons x nil)))
+(defun is-not-eql-p (x) (cons #'closure-not-eql-fn (cons x nil)))
 (defun sort (seq pred) (if (or (null seq) (null (cdr seq))) seq
   (let ((result (list (car seq)))) (dolist (item (cdr seq))
     (if (funcall pred item (car result)) (setq result (cons item result))
