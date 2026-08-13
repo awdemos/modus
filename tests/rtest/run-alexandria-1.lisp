@@ -47,6 +47,36 @@
 (sy "ORACLE-REGISTERED" 230)
 (sy "EXPECTED-FAILURES" *expected-failures*)
 
+
+;; Tests that DO NOT TERMINATE on Modus.  Each is a bug in the honest
+;; inventory, not an exclusion: RT:SKIP counts as a FAILURE and the test
+;; stays in the 230 denominator.  Found mechanically from the last RT:RUN
+;; line with no following verdict.
+;;   GAUSSIAN-RANDOM.1 -- (random 1.0) returns values outside [0,1)
+;;                        (mvm/cl-sequences.lisp:2253 is integer-only), so
+;;                        alexandria's rejection sampler never converges.
+(defun test-name-by-string (str)
+  "Look the SYMBOL up in the live registry so the skip list matches by
+   identity, not by a re-READ that might intern a different symbol."
+  (let ((cur *rtest-entries*) (found nil))
+    (loop
+      (when (or found (null cur)) (return found))
+      (when (string-equal (symbol-name (rtest-entry-name (car cur))) str)
+        (setq found (rtest-entry-name (car cur))))
+      (setq cur (cdr cur)))))
+
+(defun skip-these (names)
+  (let ((cur names) (out nil))
+    (loop
+      (when (null cur) (return nil))
+      (let ((s (test-name-by-string (car cur))))
+        (if s (setq out (cons s out)) (sy "SKIP-NOT-FOUND" (car cur))))
+      (setq cur (cdr cur)))
+    (setq *rtest-skip-names* out)))
+
+(skip-these (list "GAUSSIAN-RANDOM.1" "BINOMIAL-COEFFICIENT.1" "BINOMIAL-COEFFICIENT.2"))
+(sy "SKIP-NAMES" *rtest-skip-names*)
+
 (sy "PHASE" "run")
 (sy "DO-TESTS-RETURN" (handler-case (do-tests)
                         (t (c) (list :RUN-ABORT
