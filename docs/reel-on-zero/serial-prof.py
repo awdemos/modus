@@ -32,7 +32,8 @@ rd_until(r"never",3.0)
 ev("(progn (in-package :cl-user) (package-name *package*))")
 ev("(setq *jit-hot-only* nil)")
 ev("(list :armclk (hdmi-arm-clock-max))",30.0)
-ev("(init)",180.0)   # HDMI framebuffer: play-ivf draws; without it a restored core faults silently on the first pass
+ev("(init)",180.0)
+ev("(list :eager (jit-eager))",900.0)   # re-link the restored core (the working session always ran it)   # HDMI framebuffer: play-ivf draws; without it a restored core faults silently on the first pass
 # Every form is fully qualified and ACKNOWLEDGED (tagged ev), never sent blind.
 ev("(progn (defvar reel.decode::*o-residue* (symbol-function (quote reel.decode::decode-residue))) (defvar reel.decode::*t-residue* 0) :ok-residue)",10.0)
 ev("(progn (defun reel.decode::decode-residue (d bd mbx skip has-y2 dq) (let ((t0 (rdtsc))) (multiple-value-prog1 (funcall reel.decode::*o-residue* d bd mbx skip has-y2 dq) (setq reel.decode::*t-residue* (+ reel.decode::*t-residue* (- (rdtsc) t0)))))) :def-residue)",20.0)
@@ -61,8 +62,8 @@ ev("(progn (defun reel.decode::plane->rframe-plane (pl dst stride border w h) (l
 ev("(progn (defvar reel.decode::*o-mbloop* (symbol-function (quote reel.decode::decode-macroblocks))) (defvar reel.decode::*t-mbloop* 0) :ok-mbloop)",10.0)
 ev("(progn (defun reel.decode::decode-macroblocks (vd part0 tokens nparts key) (let ((t0 (rdtsc))) (multiple-value-prog1 (funcall reel.decode::*o-mbloop* vd part0 tokens nparts key) (setq reel.decode::*t-mbloop* (+ reel.decode::*t-mbloop* (- (rdtsc) t0)))))) :def-mbloop)",20.0)
 ev("(list (fboundp (quote reel.decode::decode-residue)) reel.decode::*t-residue*)",30.0)
-ev("(progn (reel-demo-pass 4) :warm)",900.0)
+ev("(progn (reel-demo-pass 1) :warm)",900.0)
 ev("(progn (setq reel.decode::*t-residue* 0) (setq reel.decode::*t-luma16* 0) (setq reel.decode::*t-bpred* 0) (setq reel.decode::*t-chroma* 0) (setq reel.decode::*t-interpred* 0) (setq reel.decode::*t-interres* 0) (setq reel.decode::*t-mbmodes* 0) (setq reel.decode::*t-intermodes* 0) (setq reel.decode::*t-intramodes* 0) (setq reel.decode::*t-lfparams* 0) (setq reel.decode::*t-loopf* 0) (setq reel.decode::*t-refcopy* 0) (setq reel.decode::*t-mbloop* 0) :reset)",30.0)
-ev("(reel-demo-pass 4)",900.0)
+ev("(reel-demo-pass 1)",900.0)
 ev("(list (list :residue (round reel.decode::*t-residue* (* 90 (floor (cntfrq) 1000)))) (list :luma16 (round reel.decode::*t-luma16* (* 90 (floor (cntfrq) 1000)))) (list :bpred (round reel.decode::*t-bpred* (* 90 (floor (cntfrq) 1000)))) (list :chroma (round reel.decode::*t-chroma* (* 90 (floor (cntfrq) 1000)))) (list :interpred (round reel.decode::*t-interpred* (* 90 (floor (cntfrq) 1000)))) (list :interres (round reel.decode::*t-interres* (* 90 (floor (cntfrq) 1000)))) (list :mbmodes (round reel.decode::*t-mbmodes* (* 90 (floor (cntfrq) 1000)))) (list :intermodes (round reel.decode::*t-intermodes* (* 90 (floor (cntfrq) 1000)))) (list :intramodes (round reel.decode::*t-intramodes* (* 90 (floor (cntfrq) 1000)))) (list :lfparams (round reel.decode::*t-lfparams* (* 90 (floor (cntfrq) 1000)))) (list :loopf (round reel.decode::*t-loopf* (* 90 (floor (cntfrq) 1000)))) (list :refcopy (round reel.decode::*t-refcopy* (* 90 (floor (cntfrq) 1000)))) (list :mbloop (round reel.decode::*t-mbloop* (* 90 (floor (cntfrq) 1000)))))",60.0)
 print("=== PROF DONE (ms per frame, 90 frames) ===",flush=True)
